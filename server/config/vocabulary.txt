@@ -1,0 +1,6 @@
+# One term per line, spelled exactly as it should appear. Lines starting with # are ignored.
+# To fix something that is often misheard, write: what is heard => what to write
+# Personal words go in vocabulary.personal.txt, which is never shared.
+# Changes apply to the next dictation, no restart needed.
+Mutrr
+muter app => Mutrr app

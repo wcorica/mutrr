@@ -1,0 +1,100 @@
+name: sayso
+
+x-vllm-env: &vllm-env
+  HF_HOME: /models
+  HF_HUB_OFFLINE: "1"
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  VLLM_NO_USAGE_STATS: "1"
+  DO_NOT_TRACK: "1"
+
+services:
+  # Run once, with internet: docker compose --profile download run --rm download
+  download:
+    profiles: [download]
+    image: ${VLLM_IMAGE:?run scripts/setup.sh first}
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        hf download "$$SPEECH_MODEL" --revision "$$SPEECH_REVISION"
+        hf download "$$CLEANUP_MODEL" --revision "$$CLEANUP_REVISION"
+    environment:
+      HF_HOME: /models
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      SPEECH_MODEL: ${SPEECH_MODEL}
+      SPEECH_REVISION: ${SPEECH_REVISION}
+      CLEANUP_MODEL: ${CLEANUP_MODEL}
+      CLEANUP_REVISION: ${CLEANUP_REVISION}
+    volumes: [models:/models]
+
+  # The two model servers sit on a network with no internet access.
+  speech:
+    image: ${VLLM_IMAGE}
+    command:
+      - ${SPEECH_MODEL}
+      - --revision=${SPEECH_REVISION}
+      - --served-model-name=speech
+      - --gpu-memory-utilization=0.5
+    environment: *vllm-env
+    volumes: [models:/models]
+    networks: [private]
+    shm_size: 8gb
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${SPEECH_GPU}"]
+              capabilities: [gpu]
+    healthcheck: &vllm-health
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20m
+
+  cleanup:
+    image: ${VLLM_IMAGE}
+    command:
+      - ${CLEANUP_MODEL}
+      - --revision=${CLEANUP_REVISION}
+      - --served-model-name=cleanup
+      - --gpu-memory-utilization=0.88
+      - --max-model-len=16384
+    environment: *vllm-env
+    volumes: [models:/models]
+    networks: [private]
+    shm_size: 8gb
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${CLEANUP_GPU}"]
+              capabilities: [gpu]
+    healthcheck: *vllm-health
+
+  gateway:
+    build: ./gateway
+    environment:
+      SAYSO_API_KEY: ${SAYSO_API_KEY:?run scripts/setup.sh first}
+      SPEECH_URL: http://speech:8000
+      CLEANUP_URL: http://cleanup:8000
+      VOCABULARY_FILE: /config/vocabulary.txt
+    volumes: ["./config:/config:ro"]
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"]
+    networks: [private, edge]
+    read_only: true
+    tmpfs: ["/tmp:size=1g"]   # audio only ever touches memory
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  private:
+    internal: true
+  edge:
+
+volumes:
+  models:

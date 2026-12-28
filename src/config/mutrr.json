@@ -1,0 +1,7 @@
+{
+  "serverUrl": "http://127.0.0.1:8080/v1",
+  "dictationModel": "sayso",
+  "recordingModel": "sayso-raw",
+  "notesUrl": "http://127.0.0.1:11434/v1",
+  "notesModel": "sayso-cleanup:latest"
+}

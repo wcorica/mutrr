@@ -1,0 +1,9 @@
+.env
+eval/clips/*
+!eval/clips/.gitkeep
+eval/results/
+__pycache__/
+.pytest_cache/
+.venv/
+config/*.personal.txt
+Modelfile

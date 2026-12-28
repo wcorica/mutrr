@@ -1,0 +1,36 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        env:
+          SKIP_INSTALL_APP_DEPS: "1"
+      - run: npm run typecheck
+      - run: npm run build:renderer
+      - run: node --import tsx --test test/helpers/mutrrLock.test.js test/helpers/mutrrNetworkGuard.test.js
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r server/gateway/requirements.txt pytest
+      - run: python -m pytest server/tests

@@ -1,0 +1,20 @@
+# Single-PC setup: speech model in Docker, cleanup model in the PC's own Ollama.
+# Turned on by COMPOSE_FILE in .env. Not used on the servers.
+services:
+  speech:
+    command:
+      - ${SPEECH_MODEL}
+      - --revision=${SPEECH_REVISION}
+      - --served-model-name=speech
+      - --kv-cache-memory-bytes=2147483648
+      - --max-num-seqs=4
+      - --max-model-len=16384
+  # Ollama does the cleanup here, so a plain "docker compose up -d" must skip this one.
+  cleanup:
+    profiles: [server-only]
+  gateway:
+    environment:
+      CLEANUP_URL: http://host.docker.internal:11434
+      CLEANUP_NAME: sayso-cleanup
+      CLEANUP_OPTIONS: '{"reasoning_effort": "none", "keep_alive": "30m"}'
+    extra_hosts: ["host.docker.internal:host-gateway"]
