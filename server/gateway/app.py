@@ -1,4 +1,4 @@
-"""Mutrr gateway: audio in, polished text out. Stores and logs no content."""
+"""Sayso Phase 1 gateway: audio in, polished text out. Stores and logs no content."""
 import array
 import asyncio
 import hmac
@@ -14,6 +14,8 @@ from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 API_KEY = os.environ["SAYSO_API_KEY"]
 if len(API_KEY) < 24:
@@ -29,6 +31,12 @@ CLEANUP_TIMEOUT = float(os.environ.get("CLEANUP_TIMEOUT", "8"))
 CLEANUP_CONNECT_TIMEOUT = 0.5  # if the cleanup server is down, give up fast and use raw text
 CLEANUP_LOAD_TIMEOUT = 300   # how long a background load of the cleanup model may take
 CLEANUP_PROMPT = (Path(__file__).parent / "cleanup_prompt.txt").read_text(encoding="utf-8").strip()
+
+# Optional: another Mutrr server that does the dictations. This one takes over if it can't.
+UPSTREAM_URL = os.environ.get("UPSTREAM_URL", "").rstrip("/")
+UPSTREAM_KEY = os.environ.get("UPSTREAM_KEY", "")
+UPSTREAM_TIMEOUT = httpx.Timeout(20, connect=1)
+UPSTREAM_PAUSE = 60          # seconds to leave it alone after it fails
 
 MAX_UPLOAD = 25 * 1024 * 1024
 MAX_SECONDS = 600            # vLLM refuses longer clips by default
@@ -231,6 +239,29 @@ async def clean(http: httpx.AsyncClient, raw: str, vocabulary: list[str],
     return (raw, f"fallback_{problem}") if problem else (text, "cleaned")
 
 
+upstream_paused_until = 0.0
+
+
+async def ask_upstream(http: httpx.AsyncClient, data: bytes, form: dict[str, str]) -> dict | None:
+    """The other server's whole answer, or None if this server should do the work."""
+    global upstream_paused_until
+    if not UPSTREAM_URL or time.monotonic() < upstream_paused_until:
+        return None
+    try:
+        reply = await http.post(f"{UPSTREAM_URL}/v1/audio/transcriptions", data=form,
+                                files={"file": ("audio", data)}, headers={"X-Sayso-Key": UPSTREAM_KEY},
+                                timeout=UPSTREAM_TIMEOUT)
+        reply.raise_for_status()
+        answer = reply.json()
+        if not isinstance(answer["text"], str):
+            raise TypeError
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:
+        log.warning("upstream failed, using this server: %s", type(error).__name__)
+        upstream_paused_until = time.monotonic() + UPSTREAM_PAUSE
+        return None
+    return answer
+
+
 @app.post("/v1/audio/transcriptions", dependencies=[Depends(require_key)])
 @app.post("/audio/transcriptions", dependencies=[Depends(require_key)])
 async def dictate(request: Request, file: UploadFile = File(...), model: str = Form("sayso"),
@@ -240,6 +271,11 @@ async def dictate(request: Request, file: UploadFile = File(...), model: str = F
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "Recording is larger than 25 MB")
+    form = {"model": model, "language": language, "prompt": prompt}
+    if answer := await ask_upstream(request.app.state.http, data, form):
+        log.info("dictation upstream cleanup=%s ms=%d", answer.get("cleanup"),
+                 (time.perf_counter() - start) * 1000)
+        return answer
     pcm = await to_pcm(data)
     seconds = len(pcm) / BYTES_PER_SECOND
     if seconds > MAX_SECONDS:
@@ -247,7 +283,10 @@ async def dictate(request: Request, file: UploadFile = File(...), model: str = F
     converted = time.perf_counter()
 
     vocabulary, notes = load_vocabulary()
-    hint = ", ".join([*vocabulary, *([prompt.strip()] if prompt.strip() else [])])[:MAX_HINT_CHARS]
+    # The app sends its own dictionary too. Words already in the vocabulary are not repeated.
+    known = {term.casefold() for term in vocabulary}
+    extra = [term for part in prompt.split(",") if (term := part.strip()) and term.casefold() not in known]
+    hint = ", ".join([*vocabulary, *extra])[:MAX_HINT_CHARS]
     http = request.app.state.http
     raw = "" if is_silent(pcm) else await transcribe(http, pcm, language, hint)
     if hint and not is_silent(pcm) and (not raw or words(raw) == words(hint)):
@@ -269,6 +308,49 @@ async def dictate(request: Request, file: UploadFile = File(...), model: str = F
     return {"text": text, "raw_text": raw, "cleanup": status, "timing_ms": timing}
 
 
+NOTES_FIELDS = ("messages", "stream", "temperature", "max_tokens")
+NOTES_TIMEOUT = 600          # a long call can take minutes to write up
+MAX_NOTES_BODY = 4 * 1024 * 1024
+
+
+@app.post("/v1/chat/completions", dependencies=[Depends(require_key)])
+async def notes(request: Request):
+    """Call notes. Passes the app's messages to the cleanup model and its answer straight back."""
+    data = bytearray()
+    async for part in request.stream():
+        data += part
+        if len(data) > MAX_NOTES_BODY:
+            raise HTTPException(413, "That is too long for the notes model")
+    try:
+        asked = json.loads(data)
+        body = {name: asked[name] for name in NOTES_FIELDS if name in asked}
+        if not isinstance(body["messages"], list):
+            raise TypeError
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(400, "Send a list of messages") from error
+    http = request.app.state.http
+    start = time.perf_counter()
+    try:
+        reply = await http.send(http.build_request(
+            "POST", f"{CLEANUP_URL}/v1/chat/completions",
+            json={**CLEANUP_OPTIONS, **body, "model": CLEANUP_NAME},
+            timeout=httpx.Timeout(NOTES_TIMEOUT, connect=5)), stream=True)
+    except httpx.HTTPError as error:
+        log.error("notes model failed: %s", type(error).__name__)
+        raise HTTPException(502, "The notes model is unavailable") from error
+
+    async def answer():
+        try:
+            async for part in reply.aiter_bytes():
+                yield part
+        finally:
+            await reply.aclose()
+            log.info("notes status=%d ms=%d", reply.status_code, (time.perf_counter() - start) * 1000)
+
+    return StreamingResponse(answer(), reply.status_code,
+                             media_type=reply.headers.get("content-type", "application/json"))
+
+
 @app.get("/v1/models", dependencies=[Depends(require_key)])
 async def models():
     return {"object": "list", "data": [{"id": m, "object": "model", "owned_by": "sayso"}
@@ -287,3 +369,28 @@ async def health(request: Request):
     if not speech:
         raise HTTPException(503, {"speech": speech, "cleanup": cleanup})
     return {"status": "ok" if cleanup else "degraded", "speech": speech, "cleanup": cleanup}
+
+
+# The phone page. It holds no data and asks for the key itself, so anyone who can reach the
+# server may load it. Phones only allow the microphone over https.
+PHONE_RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; "
+               "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def phone_headers(request: Request, call_next):
+    reply = await call_next(request)
+    if request.url.path.startswith("/phone"):
+        reply.headers["Content-Security-Policy"] = PHONE_RULES
+        reply.headers["X-Content-Type-Options"] = "nosniff"
+        reply.headers["Referrer-Policy"] = "no-referrer"
+        reply.headers["Cache-Control"] = "no-cache"
+    return reply
+
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return RedirectResponse("/phone/")
+
+
+app.mount("/phone", StaticFiles(directory=Path(__file__).parent / "phone", html=True), name="phone")

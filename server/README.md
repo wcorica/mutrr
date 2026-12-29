@@ -49,14 +49,14 @@ Your access key is the `SAYSO_API_KEY` line in `.env`. Paste it into the app, an
 
 ## On a Linux server
 
-You need an NVIDIA driver, Docker with Compose, the NVIDIA Container Toolkit, two free GPUs (about 20 GB and 72 GB) and 150 GB of disk. This setup hasn't been tested on a real server yet.
+You need an NVIDIA driver, Docker with Compose, the NVIDIA Container Toolkit, two free GPUs (about 20 GB and 72 GB) and 150 GB of disk.
 
 1. Run `./scripts/setup.sh`. It checks the machine and creates `.env` with a new key. Fix anything marked `FAIL` and run it again until it says `Ready.`
 2. In `.env`, set `BIND_ADDRESS` to the server's private VPN address. Never use a public address: the gateway serves plain HTTP.
 3. Download the models, about 57 GB: `docker compose --profile download run --rm download`
 4. Start everything: `docker compose up -d --build`
 
-**Call notes don't work from other computers yet.** The app asks Ollama directly to write them, and the gateway doesn't offer that. Ollama has no key of its own, so don't open it to your network.
+**Call notes** from other computers go through the gateway, with the same key. Only an app using the server on its own PC asks Ollama directly. Ollama has no key of its own, so don't open it to your network.
 
 ## Vocabulary
 
@@ -78,3 +78,19 @@ python -m pytest tests
 ```
 
 `eval/compare.py` measures speed and accuracy on your own clips and builds a blind comparison with another tool.
+
+## Phones
+
+The gateway serves a small web page at `/phone/`. Open it on a phone, enter the key, then add it to the home screen. Tap to talk, tap again to stop, and the text is copied.
+
+Phones only allow the microphone over `https`. With Tailscale on the server and the phone, and HTTPS certificates turned on for your network, run this on the server:
+
+```bash
+sudo tailscale serve --bg http://<BIND_ADDRESS>:8080
+```
+
+It prints the `https://….ts.net` address to open on the phone. Use `serve`, which stays inside your private network. Don't use `funnel`, which puts the server on the public internet. If your Tailscale rules limit who can reach the server, allow port 443 for the phones.
+
+## Passing dictations to another server
+
+If `UPSTREAM_URL` and `UPSTREAM_KEY` are set (see `compose.pc.yaml`), the gateway sends each dictation to that Mutrr server. If it can't be reached, this server does the work and tries the other one again a minute later.

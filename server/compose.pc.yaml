@@ -16,5 +16,8 @@ services:
     environment:
       CLEANUP_URL: http://host.docker.internal:11434
       CLEANUP_NAME: sayso-cleanup
+      # Set these in .env to let another Mutrr server do the dictations. This PC takes over if it can't.
+      UPSTREAM_URL: ${UPSTREAM_URL:-}
+      UPSTREAM_KEY: ${UPSTREAM_KEY:-}
       CLEANUP_OPTIONS: '{"reasoning_effort": "none", "keep_alive": "30m"}'
     extra_hosts: ["host.docker.internal:host-gateway"]

@@ -12,11 +12,15 @@ Mutrr is free and open source, made by [Clean Nutra](https://mutrr.ai) and based
 
 ## Status
 
-- **Windows 10 and 11, 64-bit.** Mac, iPhone, iPad and Android are planned.
-- **No signed installer yet.** For now you build the app yourself. Windows Smart App Control blocks unsigned builds, and there is no per-app exception.
+- **Windows 10 and 11, 64-bit:** in daily use.
+- **Mac:** new, and only lightly tested so far.
+- **iPhone, iPad and Android:** a web page on your own server that you add to the home screen. It types into its own box and copies the text for you, not into other apps.
+- **The installers aren't signed.** Windows and macOS warn about them, and Windows Smart App Control blocks them with no per-app exception. Please don't turn off your computer's protection to get around that.
 - **Call recording is still being tested.** It can start by itself when a call begins and shows a notice while it records. Tell everyone on the call that you are recording.
 
 ## Using it
+
+On Windows:
 
 | Keys | What happens |
 |---|---|
@@ -24,28 +28,32 @@ Mutrr is free and open source, made by [Clean Nutra](https://mutrr.ai) and based
 | Tap **Space** while holding | Keep recording hands-free. Press **Ctrl + Win** again to finish |
 | **Esc** | Cancel a hands-free recording |
 
+On a Mac, hold **🌐 (Fn)** and talk, then let go. Hands-free with Space is only on Windows.
+
 ## Set it up
 
 You need a computer with an NVIDIA graphics card to be the server. It can be the same PC.
 
 1. **Start the server.** Follow [server/README.md](server/README.md). It creates your access key.
-2. **Point the app at it.** Edit [src/config/mutrr.json](src/config/mutrr.json). The defaults work when the server is on the same PC. These addresses are built into the app, and they are the only ones it will connect to.
-3. **Build the app** on Windows with [Node.js 24](https://nodejs.org):
+2. **Install the app** from the [latest release](https://github.com/wcorica/mutrr/releases/latest). On a Mac, open it once, then go to System Settings > Privacy & Security and click **Open Anyway**.
+3. **Enter your server's address and access key.** If the server is on the same PC, the address is `127.0.0.1:8080`. You can change both later in Settings > System.
+4. **For phones,** see [server/README.md](server/README.md#phones).
 
-   ```powershell
-   npm ci
-   npm run build:win
-   ```
+To build it yourself, use [Node.js 24](https://nodejs.org):
 
-   The build downloads some helper programs. The installer appears in `dist`.
-4. **Install it** and paste your access key.
+```powershell
+npm ci
+npm run build:win
+```
+
+The build downloads some helper programs. The installer appears in `dist`. The Mac app is built by [.github/workflows/mac.yml](.github/workflows/mac.yml).
 
 ## Privacy
 
-- **The app** connects only to this PC and the two addresses in `src/config/mutrr.json`. The rule is in [src/helpers/mutrrNetworkGuard.js](src/helpers/mutrrNetworkGuard.js). It covers what the app itself does, not links you open in your browser.
+- **The app** connects only to this PC, the Mutrr server you choose and the notes server in `src/config/mutrr.json`. The rule is in [src/helpers/mutrrNetworkGuard.js](src/helpers/mutrrNetworkGuard.js). It covers what the app itself does, not links you open in your browser.
 - **The server** keeps audio in memory while it transcribes, then discards it. It doesn't log what you say.
 - **Your history** (text, notes and recordings) stays on your PC.
-- **The connection is plain HTTP.** Between two computers, use a VPN or a private network you trust.
+- **The server speaks plain HTTP.** Between two computers, use a VPN or a private network you trust. For any public address, the app insists on `https://`.
 
 ## Working on the code
 

@@ -8,9 +8,7 @@
   "productName": "Mutrr",
   "protocols": {
     "name": "Mutrr Protocol",
-    "schemes": [
-      "mutrr"
-    ]
+    "schemes": ["mutrr"]
   },
   "directories": {
     "output": "dist"
@@ -106,10 +104,7 @@
     {
       "from": "src/assets",
       "to": "src/assets",
-      "filter": [
-        "**/*",
-        "!fonts/yowza/**"
-      ]
+      "filter": ["**/*", "!fonts/yowza/**"]
     },
     {
       "from": "resources/bin/",
@@ -133,9 +128,7 @@
     {
       "from": "agent-skills",
       "to": "agent-skills",
-      "filter": [
-        "*/SKILL.md"
-      ]
+      "filter": ["*/SKILL.md"]
     },
     {
       "from": "LICENSE",
@@ -144,48 +137,32 @@
   ],
   "mac": {
     "category": "public.app-category.productivity",
-    "target": [
-      "dmg",
-      "zip"
-    ],
+    "target": ["dmg"],
     "icon": "src/assets/icon.icns",
     "gatekeeperAssess": false,
-    "hardenedRuntime": true,
+    "hardenedRuntime": false,
     "entitlements": "resources/mac/entitlements.mac.plist",
     "entitlementsInherit": "resources/mac/entitlements.mac.plist",
-    "identity": "Gizmo Labs Inc. (T832773L2J)",
-    "notarize": true,
-    "extraResources": [
-      {
-        "from": "src/assets/Assets.car",
-        "to": "Assets.car"
-      }
-    ],
+    "identity": "-",
+    "notarize": false,
     "extendInfo": {
       "LSUIElement": false,
-      "CFBundleIconName": "openwhispr",
-      "NSMicrophoneUsageDescription": "OpenWhispr uses the microphone to capture your voice for transcription.",
-      "NSAudioCaptureUsageDescription": "OpenWhispr uses system audio to capture other participants' audio from calls and meetings.",
-      "NSAccessibilityUsageDescription": "OpenWhispr needs accessibility permissions to paste transcribed text into other applications.",
-      "NSCalendarsUsageDescription": "OpenWhispr reads your calendar to detect upcoming meetings and link meeting notes to events.",
-      "NSCalendarsFullAccessUsageDescription": "OpenWhispr reads your calendar to detect upcoming meetings and link meeting notes to events.",
-      "NSAppleEventsUsageDescription": "OpenWhispr uses Apple Events to import your notes from Apple Notes when you request a quick import."
-    }
+      "NSMicrophoneUsageDescription": "Mutrr uses the microphone to capture your voice for transcription.",
+      "NSAudioCaptureUsageDescription": "Mutrr uses system audio to capture other participants' audio from calls and meetings.",
+      "NSAccessibilityUsageDescription": "Mutrr needs accessibility permissions to paste transcribed text into other applications.",
+      "NSCalendarsUsageDescription": "Mutrr reads your calendar to detect upcoming meetings and link meeting notes to events.",
+      "NSCalendarsFullAccessUsageDescription": "Mutrr reads your calendar to detect upcoming meetings and link meeting notes to events.",
+      "NSAppleEventsUsageDescription": "Mutrr uses Apple Events to import your notes from Apple Notes when you request a quick import."
+    },
+    "artifactName": "Mutrr-${version}-mac-${arch}.${ext}"
   },
   "win": {
-    "target": [
-      "nsis"
-    ],
+    "target": ["nsis"],
     "icon": "src/assets/icon.ico",
     "forceCodeSigning": false
   },
   "linux": {
-    "target": [
-      "AppImage",
-      "deb",
-      "rpm",
-      "tar.gz"
-    ],
+    "target": ["AppImage", "deb", "rpm", "tar.gz"],
     "icon": "src/assets/icon.png",
     "category": "Utility",
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
@@ -213,10 +190,7 @@
   "deb": {
     "afterInstall": "resources/linux/after-install.sh",
     "afterRemove": "resources/linux/after-remove.sh",
-    "depends": [
-      "libpipewire-0.3-0",
-      "libxtst6"
-    ],
+    "depends": ["libpipewire-0.3-0", "libxtst6"],
     "fpm": [
       "--deb-recommends",
       "ydotool",
@@ -265,10 +239,11 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "include": "resources/nsis/installer.nsh"
+    "include": "resources/nsis/installer.nsh",
+    "artifactName": "Mutrr-${version}-windows-setup.${ext}"
   },
   "dmg": {
-    "title": "OpenWhispr",
+    "title": "Mutrr",
     "icon": "src/assets/icon.icns",
     "background": "resources/mac/dmg-background.png",
     "iconSize": 112,

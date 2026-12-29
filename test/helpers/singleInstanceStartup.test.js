@@ -33,7 +33,12 @@ function runStartup({ lockAvailable, hidden, extraArgs = [], expectExit = false 
     http: {},
     tls: { getCACertificates: () => [] },
     dotenv: { config: () => ({}) },
-    "./src/helpers/mutrrNetworkGuard": { applyChromiumRules() {}, guardNodeSockets() {} },
+    "./src/helpers/mutrrNetworkGuard": {
+      allowServer() {},
+      applyChromiumRules() {},
+      guardNodeSockets() {},
+    },
+    "./src/helpers/mutrrServer": { loadServerUrl: () => "http://127.0.0.1:8080/v1" },
     "./src/helpers/authSessionUrl": { captureShellEnv() {} },
     "./src/helpers/xwayland": {
       XWAYLAND_FLAG: "--ozone-platform=x11",

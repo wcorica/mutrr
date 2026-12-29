@@ -4,7 +4,7 @@ Self-hosted dictation and call notes for Windows. A fork of OpenWhispr 1.12.8 (c
 
 ## Rules that must hold
 
-- The app connects only to this PC and the hosts in `src/config/mutrr.json`. `src/helpers/mutrrNetworkGuard.js` enforces it, with tests in `test/helpers/mutrrNetworkGuard.test.js`.
+- The app connects only to this PC, the chosen server (`src/helpers/mutrrServer.js`) and the hosts in `src/config/mutrr.json`. `src/helpers/mutrrNetworkGuard.js` enforces it, with tests in `test/helpers/mutrrNetworkGuard.test.js`.
 - Server settings are written on every launch by `src/mutrrPreset.ts`. Fixed limits are in `src/helpers/mutrrDevicePolicy.js`.
 - The server never stores or logs audio or text.
 - Keep the names `X-Sayso-Key`, `SAYSO_API_KEY`, `sayso`, `sayso-raw` and `sayso-cleanup`. Existing installs depend on them.
@@ -13,7 +13,7 @@ Self-hosted dictation and call notes for Windows. A fork of OpenWhispr 1.12.8 (c
 
 ## Where things are
 
-- `src/components/MutrrSetup.tsx`: first-run screen
+- `src/components/MutrrSetup.tsx`: first-run screen. `MutrrServerSettings.tsx`: the same address and key in Settings
 - `src/helpers/mutrrLockListener.js`, `resources/mutrr-lock-listener.cs`: Space to go hands-free, Esc to cancel
 - `src/helpers/meetingDetectionEngine.js`: starting call recordings automatically
 - `server/`: speech server, run with Docker

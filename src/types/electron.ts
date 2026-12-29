@@ -2217,7 +2217,12 @@ declare global {
       stopOnboardingDemo?: (id: string) => Promise<boolean>;
       publishOnboardingDemoEvent?: (event: Omit<OnboardingDemoEvent, "demoId">) => Promise<boolean>;
       onOnboardingDemoEvent?: (callback: (event: OnboardingDemoEvent) => void) => () => void;
-      mutrrTestKey?: (key: string) => Promise<"ok" | "key" | "server">;
+      mutrrServerUrl?: string | null;
+      mutrrConnect?: (
+        address: string,
+        key: string
+      ) => Promise<{ result: "ok" | "key" | "server" | "address" | "insecure"; restart: boolean }>;
+      mutrrSaveServer?: (address: string) => Promise<void>;
       testProviderConnection?: (config: {
         scope: "transcription" | "reasoning";
         provider: string;

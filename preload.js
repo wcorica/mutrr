@@ -185,7 +185,9 @@ const fullElectronApi = {
     "onboarding-demo-event",
     (callback) => (_event, payload) => callback(payload)
   ),
-  mutrrTestKey: (key) => ipcRenderer.invoke("mutrr-test-key", key),
+  mutrrServerUrl: isGuideOverlayContext ? null : ipcRenderer.sendSync?.("mutrr-server-initial"),
+  mutrrConnect: (address, key) => ipcRenderer.invoke("mutrr-connect", address, key),
+  mutrrSaveServer: (address) => ipcRenderer.invoke("mutrr-save-server", address),
   testProviderConnection: (config) => ipcRenderer.invoke("test-provider-connection", config),
   pasteText: (text, options) => ipcRenderer.invoke("paste-text", text, options),
   captureSelectedText: (options) => ipcRenderer.invoke("capture-selected-text", options),

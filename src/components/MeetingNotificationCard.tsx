@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import logo from "../assets/logo.svg";
 import { X } from "./icons";
 import { cn } from "./lib/utils";
 import { BRAND_GLASS_SURFACE } from "./ui/gradientCircle";
@@ -77,13 +78,7 @@ export function MeetingNotificationCard({
 
       <div className="flex items-center gap-2.5">
         <div className="shrink-0 bg-brand-solid/10 rounded-md p-1">
-          <svg viewBox="0 0 1024 1024" className="w-4.5 h-4.5">
-            <rect width="1024" height="1024" rx="241" fill="#0F766E" />
-            <g transform="translate(200 174) scale(26)" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-<path d="M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" />
-<path d="M7 11q1.25-3.5 2.5 0t2.5 0t2.5 0t2.5 0" />
-</g>
-          </svg>
+          <img src={logo} alt="" className="w-4.5 h-4.5" />
         </div>
 
         <div className="flex-1 min-w-0">

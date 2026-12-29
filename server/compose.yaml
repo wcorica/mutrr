@@ -60,7 +60,7 @@ services:
       - --revision=${CLEANUP_REVISION}
       - --served-model-name=cleanup
       - --gpu-memory-utilization=0.88
-      - --max-model-len=16384
+      - --max-model-len=65536  # long calls
     environment: *vllm-env
     volumes: [models:/models]
     networks: [private]

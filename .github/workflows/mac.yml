@@ -1,0 +1,44 @@
+name: Mac app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run prebuild:mac
+      - run: npm run build:renderer
+      - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+      - name: Open the app and check that it shows the setup screen
+        run: |
+          hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/mutrr
+          cp -R /tmp/mutrr/Mutrr.app /tmp/Mutrr.app
+          codesign --verify --deep --strict /tmp/Mutrr.app
+          /tmp/Mutrr.app/Contents/MacOS/Mutrr --remote-debugging-port=9333 --console-logs > /tmp/app.log 2>&1 &
+          node scripts/check-setup-screen.mjs || { tail -50 /tmp/app.log; exit 1; }
+          screencapture -x /tmp/screen.png || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            /tmp/screen.png

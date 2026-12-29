@@ -176,6 +176,85 @@ def test_logs_hold_no_content(server, tmp_path, caplog):
     assert "dictation audio=" in ours and "wednesday" not in ours.lower()
 
 
+def ask(client, key=KEY, **body):
+    return client.post("/v1/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"})
+
+
+def test_notes(server, caplog):
+    messages = [{"role": "user", "content": "SECRET-CALL"}]
+    assert ask(server, key="nope", messages=messages).status_code == 401
+    assert server.state["calls"] == []
+    reply = ask(server, messages=messages, model="anything", max_tokens=9, tools=["x"])
+    assert reply.json()["choices"][0]["message"]["content"] == GOOD
+    sent = json.loads(server.state["calls"][-1][1])
+    assert sent["model"] == gateway.CLEANUP_NAME and sent["messages"] == messages and sent["max_tokens"] == 9
+    assert sent["chat_template_kwargs"] == {"enable_thinking": False} and "tools" not in sent
+    assert "SECRET-CALL" not in caplog.text and GOOD not in caplog.text
+
+
+def test_notes_errors(server, monkeypatch):
+    assert ask(server).status_code == 400
+    assert ask(server, messages="hi").status_code == 400
+    server.state["status"] = 400  # such as a call too long for the model
+    assert ask(server, messages=[]).status_code == 400
+    monkeypatch.setattr(gateway, "MAX_NOTES_BODY", 50)
+    assert ask(server, messages=[{"role": "user", "content": "x" * 60}]).status_code == 413
+
+
+def test_notes_stream_as_they_are_written(server):
+    chunks = [b"data: one\n\n", b"data: [DONE]\n\n"]
+
+    async def written():
+        for chunk in chunks:
+            yield chunk
+
+    gateway.app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, content=written(), headers={"content-type": "text/event-stream"})))
+    reply = ask(server, messages=[], stream=True)
+    assert reply.headers["content-type"].startswith("text/event-stream")
+    assert reply.content == b"".join(chunks)
+
+
+def test_upstream_does_the_work_and_this_server_takes_over(server, tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(gateway, "UPSTREAM_URL", "http://upstream:1")
+    monkeypatch.setattr(gateway, "UPSTREAM_KEY", "other-key")
+    monkeypatch.setattr(gateway, "upstream_paused_until", 0.0)
+    here, seen, state = gateway.app.state.http, [], {"reply": httpx.Response(200, json={"text": "FROM-UPSTREAM"})}
+
+    async def route(request):
+        if request.url.host != "upstream":
+            return await here.send(httpx.Request(request.method, request.url, headers=request.headers,
+                                                 content=await request.aread()))
+        seen.append((request.headers["x-sayso-key"], await request.aread()))
+        if isinstance(state["reply"], Exception):
+            raise state["reply"]
+        return state["reply"]
+
+    gateway.app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(route))
+    clip = audio(tmp_path)
+    assert post(server, clip, model="sayso-raw", prompt="Zed").json()["text"] == "FROM-UPSTREAM"
+    assert server.state["calls"] == [] and seen[0][0] == "other-key"
+    assert b"sayso-raw" in seen[0][1] and b"Zed" in seen[0][1] and clip in seen[0][1]
+    for broken in (httpx.ConnectTimeout("x"), httpx.Response(401), httpx.Response(502), httpx.Response(200, text="?")):
+        state["reply"] = broken
+        monkeypatch.setattr(gateway, "upstream_paused_until", 0.0)
+        assert post(server, clip).json()["text"] == GOOD
+        tries = len(seen)
+        assert post(server, clip).json()["text"] == GOOD and len(seen) == tries  # paused, so no wait
+    assert "FROM-UPSTREAM" not in caplog.text
+
+
+def test_phone_page_loads_without_a_key_and_nothing_else_does(server):
+    page = server.get("/")
+    assert page.status_code == 200 and page.url.path == "/phone/" and "Connect this phone" in page.text
+    assert "script-src 'self'" in page.headers["content-security-policy"]
+    for name in ("phone.js", "phone.css", "manifest.webmanifest", "icon-180.png", "icon-512.png", "onest.woff2"):
+        assert server.get(f"/phone/{name}").status_code == 200, name
+    assert server.get("/phone/../app.py").status_code == 404
+    assert server.get("/phone/%2e%2e/app.py").status_code == 404
+    assert server.get("/v1/models").status_code == 401
+
+
 def test_word_errors_and_terms():
     n = compare.normalize
     assert compare.edits(n("Send it, today."), n("send it today")) == 0

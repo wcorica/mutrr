@@ -37,3 +37,14 @@ test("named pipes are not treated as a network host", () => {
   assert.equal(guard.dialedHost([{ path: "/v1", host: "example.com", port: 443 }]), "example.com");
   assert.equal(guard.dialedHost([443, "example.com"]), "example.com");
 });
+
+test("a server being tried is allowed only during the check; the chosen one stays allowed", async () => {
+  const url = "http://100.64.0.9:8080/v1";
+  await guard.withServer(url, async () => assert.equal(guard.isUrlAllowed(url), true));
+  assert.equal(guard.isUrlAllowed(url), false);
+  await assert.rejects(guard.withServer(url, async () => Promise.reject(new Error("no"))));
+  assert.equal(guard.isUrlAllowed(url), false);
+  guard.allowServer(url);
+  await guard.withServer(url, async () => {});
+  assert.equal(guard.isUrlAllowed(url), true);
+});

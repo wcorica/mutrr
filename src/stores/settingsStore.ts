@@ -162,7 +162,8 @@ let _ReasoningService: typeof import("../services/ReasoningService").default | n
 const isBrowser = typeof window !== "undefined" && typeof localStorage !== "undefined";
 
 // Electron windows only, so the store's own tests keep their settings.
-if (isBrowser && window.electronAPI?.mutrrTestKey) applyMutrrPreset();
+if (isBrowser && window.electronAPI?.mutrrServerUrl)
+  applyMutrrPreset(window.electronAPI.mutrrServerUrl);
 
 const DEFAULT_CLOUD_TRANSCRIPTION_PROVIDER = "openai";
 

@@ -99,8 +99,8 @@ const EXPECTED_SHARED_FIELD_DIRECTIONS = {
   "src/components/ui/PromptStudio.tsx": ["auto", "auto"],
   "src/components/ui/ProviderCheckField.tsx": ["ltr"],
   "src/components/ui/SearchableModelList.tsx": ["ltr"],
-  // The access key, on the first-run screen.
-  "src/components/MutrrSetup.tsx": ["inherit"],
+  // The server address and access key, on the first-run screen and in Settings.
+  "src/components/MutrrServerFields.tsx": ["ltr", "ltr"],
 };
 
 const EXPECTED_NATIVE_FIELD_DIRECTIONS = {

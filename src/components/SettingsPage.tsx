@@ -37,6 +37,7 @@ import { usePersonalPlanBilling } from "../hooks/usePersonalPlanBilling";
 import MicPermissionWarning from "./ui/MicPermissionWarning";
 import PermissionCard from "./ui/PermissionCard";
 import TranscriptionModelPicker from "./TranscriptionModelPicker";
+import MutrrServerSettings from "./MutrrServerSettings";
 import SelfHostedPanel from "./SelfHostedPanel";
 import {
   ConfirmDialog,
@@ -2509,6 +2510,9 @@ export default function SettingsPage({
       case "system":
         return (
           <div className="space-y-6">
+            <div className="pt-6">
+              <MutrrServerSettings />
+            </div>
             {/* Import from another app */}
             <div>
               <ImportHubSection showAlertDialog={showAlertDialog} />

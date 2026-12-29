@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
+import logo from "./assets/logo.svg";
 import { useTranslation } from "react-i18next";
 import App from "./App.jsx";
 import MeetingNotificationOverlay from "./components/MeetingNotificationOverlay.tsx";
@@ -376,17 +377,7 @@ function LoadingFallback({ message, error = false, action }) {
   return (
     <div className="min-h-screen bg-surface-primary flex items-center justify-center">
       <div className="flex flex-col items-center gap-4 animate-[scale-in_300ms_ease-out]">
-        <svg
-          viewBox="0 0 1024 1024"
-          className="w-12 h-12 drop-shadow-[0_2px_8px_rgba(37,99,235,0.18)] dark:drop-shadow-[0_2px_12px_rgba(100,149,237,0.25)]"
-          aria-label="Mutrr"
-        >
-          <rect width="1024" height="1024" rx="241" fill="#0F766E" />
-          <g transform="translate(200 174) scale(26)" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-<path d="M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" />
-<path d="M7 11q1.25-3.5 2.5 0t2.5 0t2.5 0t2.5 0" />
-</g>
-        </svg>
+        <img src={logo} alt="Mutrr" className="w-12 h-12" />
         {!error && (
           <div className="w-7 h-7 rounded-full border-[2.5px] border-transparent border-t-brand-solid animate-[spinner-rotate_0.8s_cubic-bezier(0.4,0,0.2,1)_infinite] motion-reduce:animate-none motion-reduce:border-t-text-secondary motion-reduce:opacity-50" />
         )}

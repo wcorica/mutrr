@@ -1,0 +1,10 @@
+{
+  "name": "Mutrr",
+  "short_name": "Mutrr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6ecf6",
+  "theme_color": "#e6ecf6",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

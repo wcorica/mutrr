@@ -107,6 +107,9 @@ configureChannelUserDataPath();
 
 // Before anything can open a connection: only this PC and the Mutrr servers.
 const mutrrNetwork = require("./src/helpers/mutrrNetworkGuard");
+const mutrrServer = require("./src/helpers/mutrrServer");
+const mutrrServerUrl = mutrrServer.loadServerUrl(app.getPath("userData"));
+mutrrNetwork.allowServer(mutrrServerUrl);
 mutrrNetwork.applyChromiumRules(app);
 mutrrNetwork.guardNodeSockets((host) => console.warn(`[Mutrr] Blocked a connection to ${host}`));
 
@@ -1750,6 +1753,10 @@ async function startApp() {
       debugLogger.warn("Model registry update unavailable", { error: error.message }),
   });
   await registryLoader.start();
+  // Read by every window before its settings load.
+  ipcMain.on("mutrr-server-initial", (event) => {
+    event.returnValue = mutrrServerUrl;
+  });
   disposeRegistryIpc = registerRegistryIpc(ipcMain, (channel, snapshot) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.isDestroyed()) window.webContents.send(channel, snapshot);
@@ -1773,19 +1780,20 @@ async function startApp() {
   if (resetWhisperGpuFailureOnUpgrade(environmentManager)) {
     require("./src/helpers/modelManagerBridge").default.serverManager.clearGpuFailure();
   }
-  // First-run setup: does the Mutrr server accept this key?
-  ipcMain.handle("mutrr-test-key", async (_event, key) => {
+  // Setup and Settings: check a server and key.
+  // Resolves to { result, restart }; a new server is saved separately, once its key is stored.
+  ipcMain.handle("mutrr-connect", async (_event, address, key) => {
+    let next;
     try {
-      const { serverUrl } = require("./src/config/mutrr.json");
-      const response = await fetch(`${serverUrl}/models`, {
-        headers: { "X-Sayso-Key": String(key) },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (response.ok) return "ok";
-      return response.status === 401 ? "key" : "server";
-    } catch {
-      return "server";
+      next = mutrrServer.normalizeServerUrl(address);
+    } catch (error) {
+      return { result: error.code, restart: false };
     }
+    const result = await mutrrNetwork.withServer(next, () => mutrrServer.testServer(next, key));
+    return { result, restart: result === "ok" && next !== mutrrServerUrl };
+  });
+  ipcMain.handle("mutrr-save-server", (_event, address) => {
+    mutrrServer.saveServerUrl(app.getPath("userData"), address);
   });
 
   registerSidecars();

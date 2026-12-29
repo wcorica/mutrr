@@ -1,4 +1,5 @@
-// Mutrr talks only to this PC and the servers named in src/config/mutrr.json.
+// Mutrr talks only to this PC, the chosen Mutrr server (mutrrServer.js) and the notes
+// server in src/config/mutrr.json.
 // Everything else is refused, whichever part of the app asks:
 //  - pages and Electron's own requests: Chromium's resolver (applyChromiumRules)
 //    and the per-session guard in devicePolicyNetwork.js (isUrlAllowed)
@@ -7,9 +8,32 @@ const net = require("node:net");
 const config = require("../config/mutrr.json");
 
 const LOOPBACK = ["localhost", "127.0.0.1", "::1"];
-const normalizeHost = (host) => String(host).trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+const normalizeHost = (host) =>
+  String(host)
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
 const hostOf = (url) => normalizeHost(new URL(url).hostname);
-const allowedHosts = new Set([...LOOPBACK, hostOf(config.serverUrl), hostOf(config.notesUrl)]);
+const allowedHosts = new Set([...LOOPBACK, hostOf(config.notesUrl)]);
+
+// Called once at startup. Chromium's rules are fixed from then on, so a new server
+// needs a restart.
+function allowServer(serverUrl) {
+  allowedHosts.add(hostOf(serverUrl));
+}
+
+// Lets the setup screen try a server before it is saved.
+async function withServer(serverUrl, run) {
+  const host = hostOf(serverUrl);
+  if (allowedHosts.has(host)) return run();
+  allowedHosts.add(host);
+  try {
+    return await run();
+  } finally {
+    allowedHosts.delete(host);
+  }
+}
 
 const isHostAllowed = (host) => allowedHosts.has(normalizeHost(host));
 
@@ -24,8 +48,13 @@ function isUrlAllowed(target) {
 }
 
 function applyChromiumRules(app) {
-  const exclusions = [...allowedHosts].map((host) => `EXCLUDE ${host.includes(":") ? `[${host}]` : host}`);
-  app.commandLine.appendSwitch("host-resolver-rules", ["MAP * ~NOTFOUND", ...exclusions].join(" , "));
+  const exclusions = [...allowedHosts].map(
+    (host) => `EXCLUDE ${host.includes(":") ? `[${host}]` : host}`
+  );
+  app.commandLine.appendSwitch(
+    "host-resolver-rules",
+    ["MAP * ~NOTFOUND", ...exclusions].join(" , ")
+  );
 }
 
 // The host a Socket#connect call dials, or null for a named pipe.
@@ -56,4 +85,12 @@ function guardNodeSockets(onBlocked = () => {}) {
   };
 }
 
-module.exports = { applyChromiumRules, dialedHost, guardNodeSockets, isHostAllowed, isUrlAllowed };
+module.exports = {
+  allowServer,
+  applyChromiumRules,
+  dialedHost,
+  guardNodeSockets,
+  isHostAllowed,
+  isUrlAllowed,
+  withServer,
+};

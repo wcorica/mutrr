@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mutrr</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#e6ecf6" />
+    <meta name="apple-mobile-web-app-title" content="Mutrr" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icon.svg" alt="" width="36" height="36" />
+      <h1>Mutrr</h1>
+      <button id="change" class="quiet" type="button" hidden>Change key</button>
+    </header>
+
+    <form id="setup" hidden>
+      <h2>Connect this phone</h2>
+      <label for="key">Mutrr key</label>
+      <input
+        id="key"
+        type="password"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        required
+      />
+      <button class="main" type="submit">Connect</button>
+      <p>Get the key from whoever runs your server.</p>
+    </form>
+
+    <main id="talk" hidden>
+      <textarea id="text" aria-label="Your text" placeholder="Your text appears here."></textarea>
+      <div class="row">
+        <button id="copy" type="button" disabled>Copy</button
+        ><button id="share" type="button" disabled hidden>Share</button>
+      </div>
+      <button id="record" type="button" aria-pressed="false">
+        <span id="label">Tap to talk</span>
+      </button>
+    </main>
+    <p id="status" role="status"></p>
+    <script src="phone.js"></script>
+  </body>
+</html>

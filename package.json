@@ -1,6 +1,6 @@
 {
   "name": "mutrr",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "productName": "Mutrr",
   "description": "Voice typing and call notes that run on your own server",
   "main": "main.js",
@@ -43,8 +43,7 @@
     "apply:patches": "patch-package --error-on-fail",
     "postinstall": "npm run apply:patches && node -e \"if (process.env.SKIP_INSTALL_APP_DEPS !== '1') require('child_process').execSync('electron-builder install-app-deps', { stdio: 'inherit' })\"",
     "build:renderer": "cd src && vite build",
-    "compile:mac-icon": "node scripts/compile-macos-icon.js",
-    "prebuild:mac": "npm run compile:native && npm run compile:mac-icon && npm run download:whisper-cpp && npm run download:llama-server && npm run download:sherpa-onnx && npm run download:yt-dlp && npm run download:qdrant && npm run download:meeting-aec-helper && npm run download:whisper-vad-model && npm run download:diarization-models -- --output-dir resources/bin/diarization-models && npm run download:brand-fonts",
+    "prebuild:mac": "npm run compile:native && npm run download:whisper-cpp && npm run download:llama-server && npm run download:sherpa-onnx && npm run download:yt-dlp && npm run download:qdrant && npm run download:meeting-aec-helper && npm run download:whisper-vad-model && npm run download:diarization-models -- --output-dir resources/bin/diarization-models && npm run download:brand-fonts",
     "build:mac": "npm run build:renderer && electron-builder --mac",
     "build:mac:arm64": "npm run build:renderer && electron-builder --mac --arm64",
     "build:mac:x64": "npm run build:renderer && electron-builder --mac --x64",
