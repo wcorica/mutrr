@@ -154,7 +154,28 @@
       "NSCalendarsFullAccessUsageDescription": "Mutrr reads your calendar to detect upcoming meetings and link meeting notes to events.",
       "NSAppleEventsUsageDescription": "Mutrr uses Apple Events to import your notes from Apple Notes when you request a quick import."
     },
-    "artifactName": "Mutrr-${version}-mac-${arch}.${ext}"
+    "artifactName": "Mutrr-${version}-mac-${arch}.${ext}",
+    "extraResources": [
+      {
+        "from": "resources/bin/",
+        "to": "bin/",
+        "filter": [
+          "macos-*",
+          "!macos-desktop-agent*",
+          "!*.sha256",
+          "MediaRemoteAdapter.framework/**",
+          "*.dylib"
+        ]
+      },
+      {
+        "from": "resources/mediaremote-adapter/bin/mediaremote-adapter.pl",
+        "to": "bin/mediaremote-adapter.pl"
+      },
+      {
+        "from": "resources/mediaremote-adapter/LICENSE",
+        "to": "bin/mediaremote-adapter.LICENSE"
+      }
+    ]
   },
   "win": {
     "target": ["nsis"],

@@ -440,12 +440,7 @@ function verifyUnpackedBinaries(context) {
       targetArch,
       "npm run compile:app-launcher"
     );
-    verifyMacDesktopHelper(
-      binDir,
-      "macos-desktop-agent",
-      targetArch,
-      "npm run compile:macos-desktop-agent"
-    );
+    // Mutrr leaves the desktop-control helper out here too.
   }
 
   console.log("  afterPack: verified unpacked bundled binaries");

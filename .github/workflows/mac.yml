@@ -12,10 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: macos-15 }
+          - { arch: arm64, runner: macos-latest }
           - { arch: x64, runner: macos-15-intel }
     runs-on: ${{ matrix.runner }}
     env:
+      TARGET_ARCH: ${{ matrix.arch }}
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       GITHUB_TOKEN: ${{ github.token }}
     steps:
@@ -28,6 +29,11 @@ jobs:
       - run: npm run prebuild:mac
       - run: npm run build:renderer
       - run: npx electron-builder --mac dmg --${{ matrix.arch }} --publish never
+      - name: Check that the helper programs are inside
+        run: |
+          cd dist/mac*/Mutrr.app/Contents/Resources/bin
+          ls -la
+          test -x macos-globe-listener && test -x macos-fast-paste && test -x macos-mic-listener && test -x macos-audio-tap
       - name: Open the app and check that it shows the setup screen
         run: |
           hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/mutrr
